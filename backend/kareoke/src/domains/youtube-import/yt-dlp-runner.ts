@@ -24,6 +24,7 @@ const pickThumbnail = (entry: RawSearchEntry): string => {
 };
 
 const YT_DLP_BIN = process.env.YT_DLP_BIN || 'yt-dlp';
+const UPDATE_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 class YtDlpRunner {
     constructor(private logger: Logger) {}
@@ -49,8 +50,41 @@ class YtDlpRunner {
             }));
     }
 
+    // Updates the yt-dlp binary in place, now and then every 24 hours.
+    startAutoUpdate(): void {
+        this.updateBinary().catch(() => undefined);
+        setInterval(() => this.updateBinary().catch(() => undefined), UPDATE_INTERVAL_MS).unref();
+    }
+
+    async updateBinary(): Promise<void> {
+        try {
+            const output = await this.run(['-U']);
+            this.logger.info('yt-dlp update check complete', { output: output.trim() });
+        } catch (err) {
+            this.logger.error('yt-dlp update failed', { error: (err as Error).message });
+            throw err;
+        }
+    }
+
     // Downloads a video, invoking onProgress(percent) as yt-dlp reports it.
-    download(
+    // On failure, updates yt-dlp and retries once.
+    async download(
+        youtubeUrl: string,
+        outputTemplate: string,
+        onProgress: (percent: number) => void
+    ): Promise<void> {
+        try {
+            await this.downloadOnce(youtubeUrl, outputTemplate, onProgress);
+        } catch (err) {
+            this.logger.warn('yt-dlp download failed, updating and retrying', {
+                error: (err as Error).message,
+            });
+            await this.updateBinary().catch(() => undefined);
+            await this.downloadOnce(youtubeUrl, outputTemplate, onProgress);
+        }
+    }
+
+    private downloadOnce(
         youtubeUrl: string,
         outputTemplate: string,
         onProgress: (percent: number) => void

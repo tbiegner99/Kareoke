@@ -99,6 +99,7 @@ export const datasources = {
 
 const songsService = new SongsService(datasources.songsDatasource, songsLogger);
 const ytDlpRunner = new YtDlpRunner(youtubeImportLogger);
+ytDlpRunner.startAutoUpdate();
 
 export const services = {
     playlistService: new PlaylistService(
