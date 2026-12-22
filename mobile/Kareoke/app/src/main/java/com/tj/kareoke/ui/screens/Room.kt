@@ -11,6 +11,13 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.ui.Modifier
 import com.tj.kareoke.ui.components.MenuBar
 import com.tj.kareoke.ui.components.MenuDrawerContent
@@ -35,7 +42,26 @@ fun Room(    viewModel: RoomViewModel,
         viewModel.notifyCurrentItemUpdated(state.currentItem.value)
 
     }
+    // What the user asked for, waiting on confirmation. null = no dialog.
+    var pending by remember { mutableStateOf<PendingChange?>(null) }
+
     KareokeTheme {
+        pending?.let { change ->
+            AlertDialog(
+                onDismissRequest = { pending = null },
+                title = { Text(change.title) },
+                text = { Text(change.message) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        pending = null
+                        change.run()
+                    }) { Text("Confirm") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pending = null }) { Text("Cancel") }
+                }
+            )
+        }
         val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
         val scope = rememberCoroutineScope()
         // Handle back/exit/return button to close drawer if open
@@ -49,13 +75,25 @@ fun Room(    viewModel: RoomViewModel,
                 MenuDrawerContent(currentSong = state.currentItem.value,
                     roomId = roomId,
                     onChangeRoom = {
-                        onChangeRoom()
-                        scope.launch { drawerState.close() }
+                        pending = PendingChange(
+                            title = "Change room?",
+                            message = "You will leave room $roomId and join a new one. " +
+                                "Anyone connected to this room will need to rejoin."
+                        ) {
+                            onChangeRoom()
+                            scope.launch { drawerState.close() }
+                        }
                     },
                     selectedSource = source,
-                    onSourceChange = {
-                        onSourceChange(it)
-                        scope.launch { drawerState.close() }
+                    onSourceChange = { newSource ->
+                        pending = PendingChange(
+                            title = "Switch source?",
+                            message = "Switch from $source to $newSource? " +
+                                "This also moves you to a new room."
+                        ) {
+                            onSourceChange(newSource)
+                            scope.launch { drawerState.close() }
+                        }
                     },
                     onSkip = {
                         viewModel.itemFinished(roomId)
@@ -84,3 +122,9 @@ fun Room(    viewModel: RoomViewModel,
         )
     }
 }
+
+private class PendingChange(
+    val title: String,
+    val message: String,
+    val run: () -> Unit
+)
