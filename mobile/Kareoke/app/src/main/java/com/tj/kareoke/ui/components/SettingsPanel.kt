@@ -19,6 +19,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.focus.FocusRequester
@@ -90,6 +95,14 @@ fun SettingsPanel(
                 ModalDrawerSheet(
                     modifier = Modifier
                         .width(400.dp)
+                        // Back must work while a control has focus (the focused control would
+                        // otherwise swallow it), so catch it here, before the children see it.
+                        .onPreviewKeyEvent { event ->
+                            if (event.key == Key.Back) {
+                                if (event.type == KeyEventType.KeyUp) onDismiss()
+                                true
+                            } else false
+                        }
                         .focusProperties { exit = { FocusRequester.Cancel } }
                         .focusGroup()
                         .clickable(
