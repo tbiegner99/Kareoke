@@ -1,6 +1,7 @@
 package com.tj.kareoke.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.DrawerValue
@@ -68,24 +69,6 @@ fun Room(    viewModel: RoomViewModel,
     KareokeTheme {
         val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
         val scope = rememberCoroutineScope()
-        if (showSettings) {
-            SettingsPanel(
-                settings = settings,
-                selectedSource = source,
-                onSourceChange = { newSource ->
-                    pending = PendingChange(
-                        title = "Switch source?",
-                        message = "Switch from $source to $newSource? " +
-                            "This also moves you to a new room."
-                    ) {
-                        showSettings = false
-                        onSourceChange(newSource)
-                        scope.launch { drawerState.close() }
-                    }
-                },
-                onDismiss = { showSettings = false }
-            )
-        }
         if (showJoinDialog) {
             JoinRoomDialog(
                 currentRoomId = roomId,
@@ -126,6 +109,7 @@ fun Room(    viewModel: RoomViewModel,
                 confirmLabel = "Exit"
             ) { activity?.finish() }
         }
+        Box(modifier = Modifier.fillMaxSize()) {
         ModalNavigationDrawer(
 
             drawerState = drawerState,
@@ -134,7 +118,7 @@ fun Room(    viewModel: RoomViewModel,
                     roomId = roomId,
                     onChangeRoom = {
                         pending = PendingChange(
-                            title = "Change room?",
+                            title = "New room?",
                             message = "You will leave room $roomId and join a new one. " +
                                 "Anyone connected to this room will need to rejoin."
                         ) {
@@ -179,6 +163,27 @@ fun Room(    viewModel: RoomViewModel,
                 }
             }
         )
+            if (showSettings) {
+                SettingsPanel(
+                    settings = settings,
+                    selectedSource = source,
+                    onSourceChange = { newSource ->
+                        pending = PendingChange(
+                            title = "Switch source?",
+                            message = "Switch from $source to $newSource? " +
+                                "This also moves you to a new room."
+                        ) {
+                            showSettings = false
+                            onSourceChange(newSource)
+                            scope.launch { drawerState.close() }
+                        }
+                    },
+                    onDismiss = { showSettings = false }
+                )
+            }
+        // Back closes the settings panel first (declared last, so it wins)
+        BackHandler(enabled = showSettings) { showSettings = false }
+        }
     }
 }
 

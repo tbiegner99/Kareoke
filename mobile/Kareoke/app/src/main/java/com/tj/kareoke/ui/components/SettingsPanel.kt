@@ -3,6 +3,8 @@ package com.tj.kareoke.ui.components
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.rememberScrollState
@@ -15,8 +17,12 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalDrawerSheet
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,6 +54,7 @@ import com.tj.kareoke.utls.Constants
 private val sources = listOf(Constants.SOURCE_DEFAULT, Constants.SOURCE_LOCAL)
 
 /** Settings as a side menu that slides in from the right, mirroring the main drawer. */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun SettingsPanel(
     settings: AppSettings,
@@ -57,14 +64,13 @@ fun SettingsPanel(
 ) {
     val visible = remember { MutableTransitionState(false).apply { targetState = true } }
     val margin = settings.screenMargin
-    // A Dialog window keeps the d-pad focus inside the panel and handles Back for us.
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
+    val initialFocus = remember { FocusRequester() }
+    // Same window as the app (a separate dialog window loses d-pad focus on some TVs)
+    run {
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.5f))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -76,9 +82,16 @@ fun SettingsPanel(
                 visibleState = visible,
                 enter = slideInHorizontally(initialOffsetX = { it })
             ) {
+                // Start on the current margin so the d-pad works straight away
+                LaunchedEffect(Unit) {
+                    kotlinx.coroutines.delay(400)
+                    runCatching { initialFocus.requestFocus() }
+                }
                 ModalDrawerSheet(
                     modifier = Modifier
                         .width(400.dp)
+                        .focusProperties { exit = { FocusRequester.Cancel } }
+                        .focusGroup()
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
@@ -106,7 +119,7 @@ fun SettingsPanel(
                                 text = "Settings",
                                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
                             )
-                            IconButton(onClick = onDismiss) {
+                            IconButton(onClick = onDismiss, modifier = Modifier.focusHighlight(CircleShape)) {
                                 Icon(Icons.Default.Close, contentDescription = "Close settings")
                             }
                         }
@@ -114,10 +127,14 @@ fun SettingsPanel(
                         SettingSection("Screen margin") {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 ScreenMargin.values().forEach { option ->
+                                    val selected = settings.screenMargin == option
                                     FilterChip(
-                                        selected = settings.screenMargin == option,
+                                        selected = selected,
                                         onClick = { settings.updateScreenMargin(option) },
-                                        label = { Text(option.label) }
+                                        label = { Text(option.label) },
+                                        modifier = Modifier
+                                            .focusHighlight(RoundedCornerShape(8.dp))
+                                            .then(if (selected) Modifier.focusRequester(initialFocus) else Modifier)
                                     )
                                 }
                             }
@@ -140,7 +157,8 @@ fun SettingsPanel(
                                 )
                                 Switch(
                                     checked = settings.keepScreenAwake,
-                                    onCheckedChange = { settings.updateKeepScreenAwake(it) }
+                                    onCheckedChange = { settings.updateKeepScreenAwake(it) },
+                                    modifier = Modifier.focusHighlight(RoundedCornerShape(50))
                                 )
                             }
                         }

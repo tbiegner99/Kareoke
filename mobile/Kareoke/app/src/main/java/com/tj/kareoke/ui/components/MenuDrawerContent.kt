@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.Alignment
@@ -90,7 +91,7 @@ fun MenuDrawerContent(
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
-                IconButton(onClick = { onClose() }) {
+                IconButton(onClick = { onClose() }, modifier = Modifier.focusHighlight(CircleShape)) {
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Close Drawer"
@@ -146,7 +147,7 @@ fun MenuDrawerContent(
                         )
                     }
                 }
-                IconButton(onClick = { onSkip() }) {
+                IconButton(onClick = { onSkip() }, modifier = Modifier.focusHighlight(CircleShape, androidx.compose.ui.graphics.Color.White)) {
                     Icon(
                         imageVector = Icons.Default.Delete,
                         contentDescription = "Skip/Delete",
@@ -182,7 +183,7 @@ fun MenuDrawerContent(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                DrawerButton(label = "Change Room", onClick = onChangeRoom, modifier = Modifier.weight(1f))
+                DrawerButton(label = "New Room", onClick = onChangeRoom, modifier = Modifier.weight(1f))
                 DrawerButton(label = "Join Room", onClick = onJoinRoom, modifier = Modifier.weight(1f))
             }
 
@@ -206,6 +207,7 @@ internal fun DrawerButton(label: String, onClick: () -> Unit, modifier: Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f), RoundedCornerShape(12.dp))
             .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
+            .focusHighlight()
             .clickable(onClick = onClick)
             .focusable()
             .padding(horizontal = 12.dp, vertical = 12.dp),
