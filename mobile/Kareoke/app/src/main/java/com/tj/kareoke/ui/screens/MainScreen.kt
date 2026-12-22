@@ -2,29 +2,49 @@ package com.tj.kareoke.ui.screens
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import com.tj.kareoke.ui.viewmodels.RoomViewModel
+import com.tj.kareoke.utls.Constants
+
+private fun generateRoomId(): String {
+    var id = ""
+    repeat(5) { id += (0..9).random().toString() }
+    return id
+}
 
 @Composable
 fun MainScreen (
     viewModel: RoomViewModel
 ) {
+    var source by rememberSaveable { mutableStateOf("tjbiegner.com") }
+    var roomId by rememberSaveable { mutableStateOf(generateRoomId()) }
 
-    val roomId = rememberSaveable {
-        var id = ""
-        repeat(5) { id += (0..9).random().toString() }
-        id
-        "4"
+    val online by rememberIsOnline()
+    if (!online) {
+        NetworkErrorScreen()
+        return
     }
 
-    DisposableEffect(Unit) {
+    // Re-enter whenever the room changes (new room, new source, or network returning).
+    DisposableEffect(roomId) {
         viewModel.enterRoom(roomId)
         onDispose {
             viewModel.leaveRoom(roomId)
         }
     }
-    Room(viewModel,
-        roomId = roomId
+    Room(
+        viewModel,
+        roomId = roomId,
+        source = source,
+        onSourceChange = { selected ->
+            source = selected
+            // "local" is the in-house server, which has no TLS
+            Constants.updateSource(if (selected == "local") "tj-kareoke.com" else selected)
+            roomId = generateRoomId()
+        },
+        onChangeRoom = { roomId = generateRoomId() }
     )
 }

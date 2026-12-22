@@ -60,7 +60,8 @@ class PlaylistDatasource {
         if(socket!=null) {
             leaveRoom(roomId)
         }
-        socket = IO.socket(BACKEND_SERVER)
+        val options = IO.Options().apply { path = "/kareoke/socket.io/" }
+        socket = IO.socket(BACKEND_SERVER, options)
         socket!!.connect()
         socket!!.on(Socket.EVENT_CONNECT) {
             android.util.Log.d("PlaylistDatasource", "Socket connected to room $roomId")

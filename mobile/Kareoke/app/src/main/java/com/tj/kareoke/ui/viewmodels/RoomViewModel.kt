@@ -35,21 +35,32 @@ class RoomViewModel() : ViewModel() {
             it.copy(songs = LoadedItem.loading())
         }
         viewModelScope.launch {
-            val songs = playlistService.getPlaylistSongs(roomId)
-            _playlistState.update {
-                it.copy(songs= LoadedItem.loaded(songs))
+            try {
+                val songs = playlistService.getPlaylistSongs(roomId)
+                _playlistState.update {
+                    it.copy(songs = LoadedItem.loaded(songs))
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("RoomViewModel", "Failed to load playlist", e)
+                _playlistState.update {
+                    it.copy(songs = LoadedItem.error(Error("Failed to load playlist")))
+                }
             }
         }
     }
 
     fun notifyCurrentItemUpdated(song: PlaylistSong?) {
         viewModelScope.launch {
-            if (_playlistState.value.roomId.hasValue()) {
-                if (song == null) {
-                    playlistService.clearCurrentSong(playlistState.value.roomId.value!!)
-                } else {
-                    playlistService.setCurrentSong(playlistState.value.roomId.value!!, song.songId)
+            try {
+                if (_playlistState.value.roomId.hasValue()) {
+                    if (song == null) {
+                        playlistService.clearCurrentSong(playlistState.value.roomId.value!!)
+                    } else {
+                        playlistService.setCurrentSong(playlistState.value.roomId.value!!, song.songId)
+                    }
                 }
+            } catch (e: Exception) {
+                android.util.Log.e("RoomViewModel", "Failed to update current song", e)
             }
         }
     }
@@ -114,17 +125,28 @@ class RoomViewModel() : ViewModel() {
 
     fun enterRoom(roomId: String) {
         viewModelScope.launch {
-            updateRoomId(roomId)
+            try {
+                updateRoomId(roomId)
+            } catch (e: Exception) {
+                android.util.Log.e("RoomViewModel", "Failed to enter room", e)
+            }
         }
     }
 
     fun leaveRoom(roomId: String) {
         viewModelScope.launch {
-            if(_playlistState.value.roomId.hasValue()) {
+            try {
                 playlistService.leaveRoom(roomId)
-                _playlistState.update {
-                    it.copy(roomId = LoadedItem.unloaded())
-                }
+            } catch (e: Exception) {
+                android.util.Log.e("RoomViewModel", "Failed to leave room", e)
+            }
+            // Always reset so a later enterRoom (e.g. after the network returns) starts fresh
+            _playlistState.update {
+                PlaylistState(
+                    currentItem = LoadedItem.unloaded(),
+                    songs = LoadedItem.unloaded(),
+                    roomId = LoadedItem.unloaded()
+                )
             }
         }
     }

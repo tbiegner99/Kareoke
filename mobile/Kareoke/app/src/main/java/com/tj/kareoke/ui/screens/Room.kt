@@ -21,10 +21,13 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun Room(    viewModel: RoomViewModel,
-             roomId:String) {
+             roomId:String,
+             source: String,
+             onSourceChange: (String) -> Unit,
+             onChangeRoom: () -> Unit) {
     val state = viewModel.playlistState.collectAsState().value
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(roomId) {
         viewModel.loadPlaylist(roomId)
 
     }
@@ -44,6 +47,16 @@ fun Room(    viewModel: RoomViewModel,
             drawerState = drawerState,
             drawerContent = {
                 MenuDrawerContent(currentSong = state.currentItem.value,
+                    roomId = roomId,
+                    onChangeRoom = {
+                        onChangeRoom()
+                        scope.launch { drawerState.close() }
+                    },
+                    selectedSource = source,
+                    onSourceChange = {
+                        onSourceChange(it)
+                        scope.launch { drawerState.close() }
+                    },
                     onSkip = {
                         viewModel.itemFinished(roomId)
                         scope.launch {

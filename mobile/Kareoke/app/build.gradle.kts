@@ -63,6 +63,7 @@ dependencies {
     // implementation("com.google.android.exoplayer:extension-rtsp:2.19.1")
     implementation("com.github.alexeyvasilyev:rtsp-client-android:5.3.5")
     implementation("io.socket:socket.io-client:2.1.1")
+    implementation("com.google.zxing:core:3.5.3")
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.ui.test.junit4)
     debugImplementation(libs.androidx.ui.tooling)
