@@ -3,6 +3,9 @@ package com.tj.kareoke.ui.screens
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import com.tj.kareoke.settings.AppSettings
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -19,6 +22,8 @@ private fun generateRoomId(): String {
 fun MainScreen (
     viewModel: RoomViewModel
 ) {
+    val context = LocalContext.current
+    val settings = remember { AppSettings(context) }
     var source by rememberSaveable { mutableStateOf(Constants.INITIAL_SOURCE) }
     var roomId by rememberSaveable { mutableStateOf(generateRoomId()) }
 
@@ -48,6 +53,7 @@ fun MainScreen (
             }
         },
         onChangeRoom = { roomId = generateRoomId() },
-        onJoinRoom = { roomId = it }
+        onJoinRoom = { roomId = it },
+        settings = settings
     )
 }

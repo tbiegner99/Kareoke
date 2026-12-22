@@ -19,6 +19,11 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.Modifier
+import android.app.Activity
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import com.tj.kareoke.settings.AppSettings
+import com.tj.kareoke.ui.components.SettingsDialog
 import com.tj.kareoke.ui.components.JoinRoomDialog
 import com.tj.kareoke.ui.components.MenuBar
 import com.tj.kareoke.ui.components.MenuDrawerContent
@@ -33,7 +38,8 @@ fun Room(    viewModel: RoomViewModel,
              source: String,
              onSourceChange: (String) -> Unit,
              onChangeRoom: () -> Unit,
-             onJoinRoom: (String) -> Unit) {
+             onJoinRoom: (String) -> Unit,
+             settings: AppSettings) {
     val state = viewModel.playlistState.collectAsState().value
 
     LaunchedEffect(roomId) {
@@ -47,10 +53,36 @@ fun Room(    viewModel: RoomViewModel,
     // What the user asked for, waiting on confirmation. null = no dialog.
     var pending by remember { mutableStateOf<PendingChange?>(null) }
     var showJoinDialog by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
+
+    // Keep the TV awake while the app is on screen (released automatically otherwise)
+    val view = LocalView.current
+    DisposableEffect(settings.keepScreenAwake) {
+        view.keepScreenOn = settings.keepScreenAwake
+        onDispose { view.keepScreenOn = false }
+    }
 
     KareokeTheme {
         val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
         val scope = rememberCoroutineScope()
+        if (showSettings) {
+            SettingsDialog(
+                settings = settings,
+                selectedSource = source,
+                onSourceChange = { newSource ->
+                    pending = PendingChange(
+                        title = "Switch source?",
+                        message = "Switch from $source to $newSource? " +
+                            "This also moves you to a new room."
+                    ) {
+                        showSettings = false
+                        onSourceChange(newSource)
+                        scope.launch { drawerState.close() }
+                    }
+                },
+                onDismiss = { showSettings = false }
+            )
+        }
         if (showJoinDialog) {
             JoinRoomDialog(
                 currentRoomId = roomId,
@@ -71,7 +103,7 @@ fun Room(    viewModel: RoomViewModel,
                     TextButton(onClick = {
                         pending = null
                         change.run()
-                    }) { Text("Confirm") }
+                    }) { Text(change.confirmLabel) }
                 },
                 dismissButton = {
                     TextButton(onClick = { pending = null }) { Text("Cancel") }
@@ -81,6 +113,15 @@ fun Room(    viewModel: RoomViewModel,
         // Handle back/exit/return button to close drawer if open
         BackHandler(enabled = drawerState.isOpen) {
             scope.launch { drawerState.close() }
+        }
+        // Back with the menu closed would quit the app, so ask first
+        val activity = LocalContext.current as? Activity
+        BackHandler(enabled = !drawerState.isOpen) {
+            pending = PendingChange(
+                title = "Exit Kareoke?",
+                message = "Playback will stop.",
+                confirmLabel = "Exit"
+            ) { activity?.finish() }
         }
         ModalNavigationDrawer(
 
@@ -99,17 +140,7 @@ fun Room(    viewModel: RoomViewModel,
                         }
                     },
                     onJoinRoom = { showJoinDialog = true },
-                    selectedSource = source,
-                    onSourceChange = { newSource ->
-                        pending = PendingChange(
-                            title = "Switch source?",
-                            message = "Switch from $source to $newSource? " +
-                                "This also moves you to a new room."
-                        ) {
-                            onSourceChange(newSource)
-                            scope.launch { drawerState.close() }
-                        }
-                    },
+                    margin = settings.screenMargin,
                     onSkip = {
                         viewModel.itemFinished(roomId)
                         scope.launch {
@@ -124,7 +155,8 @@ fun Room(    viewModel: RoomViewModel,
             content = {
                 Column(modifier = Modifier.fillMaxSize()) {
                     MenuBar(drawerState = drawerState, scope = scope, roomId = roomId,
-                        )
+                        margin = settings.screenMargin,
+                        onOpenSettings = { showSettings = true })
                     if (state.songs.hasValue()) {
                         VideoPlayer(currentItem = state.currentItem, songs = state.songs,
                             onMediaFinished = {
@@ -141,5 +173,6 @@ fun Room(    viewModel: RoomViewModel,
 private class PendingChange(
     val title: String,
     val message: String,
+    val confirmLabel: String = "Confirm",
     val run: () -> Unit
 )

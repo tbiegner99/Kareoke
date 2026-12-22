@@ -45,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.font.FontStyle
 import com.tj.kareoke.utls.Constants
+import com.tj.kareoke.settings.ScreenMargin
 
 private fun formatDuration(secs: Float): String {
     val seconds = secs.toInt()
@@ -62,14 +63,22 @@ fun MenuDrawerContent(
     onClose: () -> Unit,
     onChangeRoom: () -> Unit,
     onJoinRoom: () -> Unit,
-    selectedSource: String,
-    onSourceChange: (String) -> Unit
+    margin: ScreenMargin = ScreenMargin.OFF
 ) {
     val drawerWidth: Dp = 400.dp // Halved typical drawer width (default is 320.dp)
     ModalDrawerSheet(
         modifier = Modifier.width(drawerWidth)
     ) {
-        Column(modifier = Modifier.padding(16.dp).verticalScroll(rememberScrollState())) {
+        Column(
+            modifier = Modifier
+                .padding(
+                    start = 16.dp + margin.horizontal,
+                    end = 16.dp,
+                    top = 16.dp + margin.vertical,
+                    bottom = 16.dp
+                )
+                .verticalScroll(rememberScrollState())
+        ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth(),
@@ -177,17 +186,6 @@ fun MenuDrawerContent(
                 DrawerButton(label = "Join Room", onClick = onJoinRoom, modifier = Modifier.weight(1f))
             }
 
-            // Builds locked to one source (-PallowedSource) have nothing to choose
-            if (Constants.LOCKED_SOURCE == null) {
-                Spacer(modifier = Modifier.height(24.dp))
-                Text(
-                    text = "Source",
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    modifier = Modifier.padding(bottom = 4.dp)
-                )
-                SourceDropdown(selectedSource = selectedSource, onSourceChange = onSourceChange)
-            }
-
             Spacer(modifier = Modifier.height(24.dp))
             Text(
                 text = "Scan to Join",
@@ -202,7 +200,7 @@ fun MenuDrawerContent(
 }
 
 @Composable
-private fun DrawerButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun DrawerButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -224,27 +222,5 @@ private fun DrawerButton(label: String, onClick: () -> Unit, modifier: Modifier 
             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
             color = MaterialTheme.colorScheme.primary
         )
-    }
-}
-
-/** Backend source choices. "local" maps to tj-kareoke.com in MainScreen. */
-private val sources = listOf("tjbiegner.com", "local")
-
-@Composable
-fun SourceDropdown(selectedSource: String, onSourceChange: (String) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        DrawerButton(label = selectedSource, onClick = { expanded = true })
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            sources.forEach { source ->
-                DropdownMenuItem(
-                    text = { Text(source) },
-                    onClick = {
-                        expanded = false
-                        if (source != selectedSource) onSourceChange(source)
-                    }
-                )
-            }
-        }
     }
 }
