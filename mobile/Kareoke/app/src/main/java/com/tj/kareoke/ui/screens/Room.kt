@@ -96,18 +96,20 @@ fun Room(    viewModel: RoomViewModel,
                 }
             )
         }
-        // Handle back/exit/return button to close drawer if open
-        BackHandler(enabled = drawerState.isOpen) {
-            scope.launch { drawerState.close() }
-        }
-        // Back with the menu closed would quit the app, so ask first
+        // One Back handler decides in priority order: settings panel, menu drawer, then
+        // (with everything closed) ask before quitting.
         val activity = LocalContext.current as? Activity
-        BackHandler(enabled = !drawerState.isOpen) {
-            pending = PendingChange(
-                title = "Exit Kareoke?",
-                message = "Playback will stop.",
-                confirmLabel = "Exit"
-            ) { activity?.finish() }
+        BackHandler(enabled = true) {
+            when {
+                showSettings -> showSettings = false
+                drawerState.isOpen || drawerState.targetValue == DrawerValue.Open ->
+                    scope.launch { drawerState.close() }
+                else -> pending = PendingChange(
+                    title = "Exit Kareoke?",
+                    message = "Playback will stop.",
+                    confirmLabel = "Exit"
+                ) { activity?.finish() }
+            }
         }
         Box(modifier = Modifier.fillMaxSize()) {
         ModalNavigationDrawer(
@@ -181,8 +183,6 @@ fun Room(    viewModel: RoomViewModel,
                     onDismiss = { showSettings = false }
                 )
             }
-        // Back closes the settings panel first (declared last, so it wins)
-        BackHandler(enabled = showSettings) { showSettings = false }
         }
     }
 }
