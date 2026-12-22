@@ -19,11 +19,14 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.graphics.Color
 import android.app.Activity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import com.tj.kareoke.settings.AppSettings
-import com.tj.kareoke.ui.components.SettingsDialog
+import com.tj.kareoke.ui.components.SettingsPanel
 import com.tj.kareoke.ui.components.JoinRoomDialog
 import com.tj.kareoke.ui.components.MenuBar
 import com.tj.kareoke.ui.components.MenuDrawerContent
@@ -66,7 +69,7 @@ fun Room(    viewModel: RoomViewModel,
         val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
         val scope = rememberCoroutineScope()
         if (showSettings) {
-            SettingsDialog(
+            SettingsPanel(
                 settings = settings,
                 selectedSource = source,
                 onSourceChange = { newSource ->
@@ -153,9 +156,18 @@ fun Room(    viewModel: RoomViewModel,
                 )
             },
             content = {
-                Column(modifier = Modifier.fillMaxSize()) {
+                // The margin sits outside the content: bar and video both move in from the
+                // edges, leaving a dark border that a cropping TV can hide.
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color(0xFF303030))
+                        .padding(
+                            horizontal = settings.screenMargin.horizontal,
+                            vertical = settings.screenMargin.vertical
+                        )
+                ) {
                     MenuBar(drawerState = drawerState, scope = scope, roomId = roomId,
-                        margin = settings.screenMargin,
                         onOpenSettings = { showSettings = true })
                     if (state.songs.hasValue()) {
                         VideoPlayer(currentItem = state.currentItem, songs = state.songs,

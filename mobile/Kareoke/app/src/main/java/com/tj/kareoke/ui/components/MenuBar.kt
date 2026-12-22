@@ -18,8 +18,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.foundation.layout.WindowInsets
-import com.tj.kareoke.settings.ScreenMargin
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,7 +34,6 @@ fun MenuBar(
     drawerState: DrawerState,
     scope: CoroutineScope,
     roomId: String,
-    margin: ScreenMargin = ScreenMargin.OFF,
     onOpenSettings: () -> Unit = {},
 ) {
     var color=MaterialTheme.colorScheme
@@ -66,15 +63,9 @@ fun MenuBar(
                 Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = MaterialTheme.colorScheme.onPrimary)
             }
         },
-        // The bar's colour still spans the full width; only its contents move in.
-        windowInsets = WindowInsets(
-            left = margin.horizontal,
-            right = margin.horizontal,
-            top = margin.vertical
-        ),
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = color.primary
         ),
-        modifier = Modifier.height(40.dp + margin.vertical)
+        modifier = Modifier.height(40.dp)
     )
 }
