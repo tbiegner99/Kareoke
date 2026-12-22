@@ -28,6 +28,10 @@ android {
 
     buildTypes {
         release {
+            // Sideloaded onto our own TVs, so the debug key is used. It lets a release
+            // build update an installed debug build in place. Use a real keystore
+            // before publishing anywhere (e.g. Play Store).
+            signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
