@@ -4,6 +4,14 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Optional build lock: ./gradlew assembleDebug -PallowedSource=tjbiegner.com
+// When set, the app only uses that source and the Source selector is hidden.
+// Valid values: tjbiegner.com, local. Leave unset to allow switching.
+val allowedSource: String = (project.findProperty("allowedSource") as String?)?.trim().orEmpty()
+require(allowedSource in listOf("", "tjbiegner.com", "local")) {
+    "allowedSource must be 'tjbiegner.com', 'local', or unset (was '$allowedSource')"
+}
+
 android {
     namespace = "com.tj.kareoke"
     compileSdk = 35
@@ -14,6 +22,7 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
+        buildConfigField("String", "ALLOWED_SOURCE", "\"$allowedSource\"")
 
     }
 
@@ -34,6 +43,7 @@ android {
         jvmTarget = "11"
     }
     buildFeatures {
+        buildConfig = true
         compose = true
     }
 }

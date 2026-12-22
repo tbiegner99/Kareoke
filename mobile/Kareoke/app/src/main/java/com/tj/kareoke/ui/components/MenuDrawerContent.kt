@@ -170,13 +170,16 @@ fun MenuDrawerContent(
             Spacer(modifier = Modifier.height(8.dp))
             DrawerButton(label = "Change Room", onClick = onChangeRoom)
 
-            Spacer(modifier = Modifier.height(24.dp))
-            Text(
-                text = "Source",
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                modifier = Modifier.padding(bottom = 4.dp)
-            )
-            SourceDropdown(selectedSource = selectedSource, onSourceChange = onSourceChange)
+            // Builds locked to one source (-PallowedSource) have nothing to choose
+            if (Constants.LOCKED_SOURCE == null) {
+                Spacer(modifier = Modifier.height(24.dp))
+                Text(
+                    text = "Source",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    modifier = Modifier.padding(bottom = 4.dp)
+                )
+                SourceDropdown(selectedSource = selectedSource, onSourceChange = onSourceChange)
+            }
 
             Spacer(modifier = Modifier.height(24.dp))
             Text(

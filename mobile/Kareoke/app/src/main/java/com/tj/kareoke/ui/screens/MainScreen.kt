@@ -19,7 +19,7 @@ private fun generateRoomId(): String {
 fun MainScreen (
     viewModel: RoomViewModel
 ) {
-    var source by rememberSaveable { mutableStateOf("tjbiegner.com") }
+    var source by rememberSaveable { mutableStateOf(Constants.INITIAL_SOURCE) }
     var roomId by rememberSaveable { mutableStateOf(generateRoomId()) }
 
     val online by rememberIsOnline()
@@ -40,10 +40,12 @@ fun MainScreen (
         roomId = roomId,
         source = source,
         onSourceChange = { selected ->
-            source = selected
-            // "local" is the in-house server, which has no TLS
-            Constants.updateSource(if (selected == "local") "tj-kareoke.com" else selected)
-            roomId = generateRoomId()
+            // Ignored when the build is locked to one source
+            if (Constants.LOCKED_SOURCE == null) {
+                source = selected
+                Constants.selectSource(selected)
+                roomId = generateRoomId()
+            }
         },
         onChangeRoom = { roomId = generateRoomId() }
     )
