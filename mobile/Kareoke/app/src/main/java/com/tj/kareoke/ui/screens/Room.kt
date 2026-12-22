@@ -19,6 +19,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.Modifier
+import com.tj.kareoke.ui.components.JoinRoomDialog
 import com.tj.kareoke.ui.components.MenuBar
 import com.tj.kareoke.ui.components.MenuDrawerContent
 import com.tj.kareoke.ui.screens.main.VideoPlayer
@@ -31,7 +32,8 @@ fun Room(    viewModel: RoomViewModel,
              roomId:String,
              source: String,
              onSourceChange: (String) -> Unit,
-             onChangeRoom: () -> Unit) {
+             onChangeRoom: () -> Unit,
+             onJoinRoom: (String) -> Unit) {
     val state = viewModel.playlistState.collectAsState().value
 
     LaunchedEffect(roomId) {
@@ -44,8 +46,22 @@ fun Room(    viewModel: RoomViewModel,
     }
     // What the user asked for, waiting on confirmation. null = no dialog.
     var pending by remember { mutableStateOf<PendingChange?>(null) }
+    var showJoinDialog by remember { mutableStateOf(false) }
 
     KareokeTheme {
+        val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+        val scope = rememberCoroutineScope()
+        if (showJoinDialog) {
+            JoinRoomDialog(
+                currentRoomId = roomId,
+                onJoin = { newRoom ->
+                    showJoinDialog = false
+                    onJoinRoom(newRoom)
+                    scope.launch { drawerState.close() }
+                },
+                onDismiss = { showJoinDialog = false }
+            )
+        }
         pending?.let { change ->
             AlertDialog(
                 onDismissRequest = { pending = null },
@@ -62,8 +78,6 @@ fun Room(    viewModel: RoomViewModel,
                 }
             )
         }
-        val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
-        val scope = rememberCoroutineScope()
         // Handle back/exit/return button to close drawer if open
         BackHandler(enabled = drawerState.isOpen) {
             scope.launch { drawerState.close() }
@@ -84,6 +98,7 @@ fun Room(    viewModel: RoomViewModel,
                             scope.launch { drawerState.close() }
                         }
                     },
+                    onJoinRoom = { showJoinDialog = true },
                     selectedSource = source,
                     onSourceChange = { newSource ->
                         pending = PendingChange(

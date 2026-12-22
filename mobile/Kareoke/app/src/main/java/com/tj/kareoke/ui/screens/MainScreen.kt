@@ -47,6 +47,7 @@ fun MainScreen (
                 roomId = generateRoomId()
             }
         },
-        onChangeRoom = { roomId = generateRoomId() }
+        onChangeRoom = { roomId = generateRoomId() },
+        onJoinRoom = { roomId = it }
     )
 }

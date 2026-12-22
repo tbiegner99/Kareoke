@@ -61,6 +61,7 @@ fun MenuDrawerContent(
     onSkip: (() -> Unit),
     onClose: () -> Unit,
     onChangeRoom: () -> Unit,
+    onJoinRoom: () -> Unit,
     selectedSource: String,
     onSourceChange: (String) -> Unit
 ) {
@@ -168,7 +169,13 @@ fun MenuDrawerContent(
         }
     }
             Spacer(modifier = Modifier.height(8.dp))
-            DrawerButton(label = "Change Room", onClick = onChangeRoom)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                DrawerButton(label = "Change Room", onClick = onChangeRoom, modifier = Modifier.weight(1f))
+                DrawerButton(label = "Join Room", onClick = onJoinRoom, modifier = Modifier.weight(1f))
+            }
 
             // Builds locked to one source (-PallowedSource) have nothing to choose
             if (Constants.LOCKED_SOURCE == null) {
@@ -183,7 +190,7 @@ fun MenuDrawerContent(
 
             Spacer(modifier = Modifier.height(24.dp))
             Text(
-                text = "Join Room",
+                text = "Scan to Join",
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                 modifier = Modifier.padding(bottom = 8.dp)
             )
@@ -195,15 +202,15 @@ fun MenuDrawerContent(
 }
 
 @Composable
-private fun DrawerButton(label: String, onClick: () -> Unit) {
+private fun DrawerButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f), RoundedCornerShape(12.dp))
             .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
             .focusable()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
@@ -211,7 +218,7 @@ private fun DrawerButton(label: String, onClick: () -> Unit) {
             contentDescription = label,
             tint = MaterialTheme.colorScheme.primary
         )
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
